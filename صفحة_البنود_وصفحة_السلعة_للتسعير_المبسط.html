@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حاسبة البنود والتسعير</title>
+  <!-- خط Inter لدعم الأرقام والنصوص بوضوح -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- تحميل Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8 antialiased">
+  <div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- العنوان الرئيسي والتنقل الواضح بين صفحة البنود وصفحة السلعة -->
+    <header class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">حاسبة البنود والسلعة</h1>
+        <p class="text-sm text-slate-500 mt-1">صفحة مستقلة للبنود وصفحة مستقلة لحساب تكلفة وسعر السلعة.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl" aria-label="التنقل بين الصفحتين">
+          <button id="showItemsPageBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+            البنود
+          </button>
+          <button id="showItemPageBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-xs transition">
+            السلعة
+          </button>
+        </nav>
+        <span id="saveStatus" class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+          محفوظ تلقائياً في المتصفح
+        </span>
+      </div>
+    </header>
+
+    <!-- الصفحة الأولى: البنود -->
+    <section id="itemsPageView" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">صفحة البنود (<span id="itemsCount" class="tabular-nums">31</span> بنداً)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">عدل أي بند مباشرة، أو أضف بنداً جديداً، أو احذف بنداً، أو استعد البنود الأصلية.</p>
+        </div>
+        <button id="resetItemsBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100 transition self-start sm:self-auto">
+          استعادة البنود الافتراضية
+        </button>
+      </div>
+
+      <!-- نموذج إضافة بند جديد -->
+      <form id="addItemForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 items-end">
+        <div class="lg:col-span-4">
+          <label for="newItemName" class="block text-xs font-bold text-slate-700 mb-1">اسم البند الجديد</label>
+          <input id="newItemName" type="text" required placeholder="مثال: زيت إكليل الجبل"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="newItemPrice" class="block text-xs font-bold text-slate-700 mb-1">سعر الشراء</label>
+          <input id="newItemPrice" type="number" step="0.01" min="0" required placeholder="مثال: 35.00"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="newItemQty" class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>
+          <input id="newItemQty" type="number" step="any" min="0.001" required placeholder="مثال: 500"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="newItemUnit" class="block text-xs font-bold text-slate-700 mb-1">الوحدة</label>
+          <select id="newItemUnit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="كيلو">كيلو</option>
+            <option value="جرام">جرام</option>
+            <option value="ملي">ملي</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <button type="submit" class="w-full py-2 px-4 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+            + إضافة بند
+          </button>
+        </div>
+      </form>
+
+      <!-- بحث سريع -->
+      <div>
+        <input id="searchItemInput" type="search" placeholder="ابحث عن بند..."
+          class="w-full sm:max-w-xs rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <!-- جدول البنود -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
+              <th class="py-3 px-3 rounded-tr-xl">#</th>
+              <th class="py-3 px-3">البند</th>
+              <th class="py-3 px-3">سعر الشراء</th>
+              <th class="py-3 px-3">الكمية</th>
+              <th class="py-3 px-3">الوحدة</th>
+              <th class="py-3 px-3">سعر الوحدة الدقيقة</th>
+              <th class="py-3 px-3 rounded-tl-xl text-center">حذف</th>
+            </tr>
+          </thead>
+          <tbody id="itemsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- الصفحة الثانية: السلعة -->
+    <section id="itemPageView" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- مكونات السلعة (8 أعمدة) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">صفحة السلعة — مكونات السلعة</h2>
+            <p class="text-xs sm:text-sm text-slate-500">اختر البند وأدخل الكمية المستخدمة (يدعم الجرام، الكيلو، الملي، واللتر).</p>
+          </div>
+          <button id="addRecipeItemBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
+            + إضافة بند للسلعة
+          </button>
+        </div>
+
+        <div id="recipeRows" class="space-y-3"></div>
+
+        <!-- تكلفة العبوة أو الإضافات وهامش الربح -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+          <div>
+            <label for="extraCostInput" class="block text-sm font-semibold text-slate-700 mb-1.5">تكلفة العبوة أو الإضافات</label>
+            <input id="extraCostInput" type="number" step="0.01" min="0" value="0"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="marginInput" class="block text-sm font-semibold text-slate-700 mb-1.5">نسبة هامش الربح (%)</label>
+            <input id="marginInput" type="number" step="0.5" min="0" value="50"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ملخص التكلفة وسعر البيع المقترح (4 أعمدة) -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">ملخص التسعير</h2>
+
+        <div class="space-y-2.5 text-sm">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>تكلفة المكونات</span>
+            <span id="ingredientsCostDisplay" class="font-bold text-slate-900 tabular-nums">0.00</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span>العبوة / الإضافات</span>
+            <span id="extraCostDisplay" class="font-bold text-slate-900 tabular-nums">0.00</span>
+          </div>
+          <div class="flex items-center justify-between pt-2.5 border-t border-slate-200 font-bold text-slate-900">
+            <span>إجمالي التكلفة</span>
+            <span id="totalCostDisplay" class="text-base tabular-nums">0.00</span>
+          </div>
+          <div class="flex items-center justify-between text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl font-semibold">
+            <span>هامش الربح المتوقع</span>
+            <span id="profitAmountDisplay" class="font-bold tabular-nums">0.00</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 text-center">
+          <div class="text-xs text-slate-300 mb-1">سعر البيع المقترح</div>
+          <div id="suggestedPriceDisplay" class="text-3xl font-extrabold tabular-nums">0.00</div>
+        </div>
+
+        <div id="recipeBreakdownList" class="border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-600"></div>
+      </aside>
+    </section>
+
+  </div>
+
+  <script>
+    /**
+     * مفاتيح التخزين المحلي في المتصفح
+     */
+    const STORAGE_KEY_ITEMS = 'simple_pricing_items_v1';
+    const STORAGE_KEY_RECIPE = 'simple_pricing_recipe_v1';
+
+    /**
+     * البنود الـ 31 الكاملة كما في الجدول المرفق
+     */
+    const INITIAL_ITEMS = [
+      { id: 'item_1', name: 'حنة', price: 40.00, qty: 2, unit: 'كيلو' },
+      { id: 'item_2', name: 'كثيرة', price: 55.00, qty: 40, unit: 'جرام' },
+      { id: 'item_3', name: 'سدر', price: 15.00, qty: 500, unit: 'جرام' },
+      { id: 'item_4', name: 'إمشاط الأحمر', price: 40.00, qty: 500, unit: 'جرام' },
+      { id: 'item_5', name: 'شكاكاكي', price: 70.00, qty: 1, unit: 'كيلو' },
+      { id: 'item_6', name: 'ريحان', price: 40.00, qty: 500, unit: 'جرام' },
+      { id: 'item_7', name: 'ذيل الحصان', price: 40.00, qty: 500, unit: 'جرام' },
+      { id: 'item_8', name: 'الكتان', price: 25.00, qty: 500, unit: 'جرام' },
+      { id: 'item_9', name: 'الاملج', price: 60.00, qty: 1, unit: 'كيلو' },
+      { id: 'item_10', name: 'جوز الهند', price: 29.00, qty: 500, unit: 'ملي' },
+      { id: 'item_11', name: 'حبة البركة', price: 25.00, qty: 1, unit: 'كيلو' },
+      { id: 'item_12', name: 'كركدية', price: 30.00, qty: 1, unit: 'كيلو' },
+      { id: 'item_13', name: 'مورينغا', price: 60.00, qty: 500, unit: 'جرام' },
+      { id: 'item_14', name: 'شاهي', price: 9.00, qty: 230, unit: 'جرام' },
+      { id: 'item_15', name: 'محلب', price: 60.00, qty: 500, unit: 'جرام' },
+      { id: 'item_16', name: 'عصفر', price: 38.00, qty: 250, unit: 'جرام' },
+      { id: 'item_17', name: 'زيت جوز الهند المجزاء', price: 75.00, qty: 250, unit: 'ملي' },
+      { id: 'item_18', name: 'الجوجوبا', price: 30.00, qty: 500, unit: 'ملي' },
+      { id: 'item_19', name: 'بذور العنب', price: 30.00, qty: 500, unit: 'ملي' },
+      { id: 'item_20', name: 'خروع', price: 30.00, qty: 500, unit: 'ملي' },
+      { id: 'item_21', name: 'خروع اسود', price: 70.00, qty: 500, unit: 'ملي' },
+      { id: 'item_22', name: 'سمسم', price: 40.00, qty: 500, unit: 'ملي' },
+      { id: 'item_23', name: 'شمع النحل', price: 19.00, qty: 30, unit: 'جرام' },
+      { id: 'item_24', name: 'زبده الشيا', price: 64.00, qty: 200, unit: 'جرام' },
+      { id: 'item_25', name: 'زبده مانجو', price: 47.00, qty: 100, unit: 'جرام' },
+      { id: 'item_26', name: 'زبده كاكو', price: 47.00, qty: 100, unit: 'جرام' },
+      { id: 'item_27', name: 'ماده حافظه', price: 22.00, qty: 30, unit: 'ملي' },
+      { id: 'item_28', name: 'زيت الجرجير', price: 30.00, qty: 500, unit: 'ملي' },
+      { id: 'item_29', name: 'الزعتر', price: 35.00, qty: 500, unit: 'ملي' },
+      { id: 'item_30', name: 'اللوز الحلو', price: 30.00, qty: 500, unit: 'ملي' },
+      { id: 'item_31', name: 'شمع النحل من ميستك', price: 78.00, qty: 140, unit: 'جرام' }
+    ];
+
+    let items = [];
+    let recipeState = {
+      extraCost: 0,
+      margin: 50,
+      rows: []
+    };
+    let activePage = 'item';
+
+    /**
+     * دوال مساعدة للتحويل والحساب والتنسيق
+     */
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMoney(num) {
+      const n = Number(num);
+      return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+    }
+
+    function formatExactUnitPrice(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n) || n <= 0) return '0.0000';
+      if (n < 0.01) return n.toFixed(5);
+      return n.toFixed(4);
+    }
+
+    // تحويل الكمية الأساسية للبند إلى وحدة قياس دقيقة (جرام أو ملي)
+    function getBaseInSmallestUnit(item) {
+      const qty = Number(item?.qty) || 0;
+      if (qty <= 0) return 0;
+      if (item.unit === 'كيلو') return qty * 1000;
+      return qty;
+    }
+
+    // سعر الجرام الواحد أو الملي الواحد
+    function getPricePerSmallestUnit(item) {
+      const baseSmallest = getBaseInSmallestUnit(item);
+      if (!item || baseSmallest <= 0) return 0;
+      return (Number(item.price) || 0) / baseSmallest;
+    }
+
+    // تحويل كمية المستخدم (جرام، كيلو، ملي، لتر) إلى جرام أو ملي
+    function convertUsedQtyToSmallestUnit(usedQty, usedUnit, itemUnit) {
+      const q = Number(usedQty) || 0;
+      if (q <= 0) return 0;
+      if (usedUnit === 'كيلو') return q * 1000;
+      if (usedUnit === 'لتر') return q * 1000;
+      if (usedUnit === 'جرام' || usedUnit === 'ملي') return q;
+      if (itemUnit === 'كيلو') return q * 1000;
+      return q;
+    }
+
+    function getDefaultUsedUnitForItem(item) {
+      if (!item) return 'جرام';
+      if (item.unit === 'كيلو') return 'جرام';
+      return item.unit;
+    }
+
+    function showSaveIndicator(label = 'محفوظ تلقائياً في المتصفح') {
+      const badge = document.getElementById('saveStatus');
+      if (badge) badge.textContent = label;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+        localStorage.setItem(STORAGE_KEY_RECIPE, JSON.stringify(recipeState));
+        showSaveIndicator('تم الحفظ تلقائياً');
+      } catch (e) {
+        showSaveIndicator('تعذر الحفظ المحلي');
+      }
+    }
+
+    function loadData() {
+      try {
+        const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
+        if (savedItems) {
+          const parsed = JSON.parse(savedItems);
+          items = Array.isArray(parsed) && parsed.length > 0 ? parsed : structuredClone(INITIAL_ITEMS);
+        } else {
+          items = structuredClone(INITIAL_ITEMS);
+        }
+      } catch (e) {
+        items = structuredClone(INITIAL_ITEMS);
+      }
+
+      try {
+        const savedRecipe = localStorage.getItem(STORAGE_KEY_RECIPE);
+        if (savedRecipe) {
+          const parsedRecipe = JSON.parse(savedRecipe);
+          recipeState = {
+            extraCost: Number(parsedRecipe.extraCost) || 0,
+            margin: parsedRecipe.margin !== undefined ? Number(parsedRecipe.margin) : 50,
+            rows: Array.isArray(parsedRecipe.rows) && parsedRecipe.rows.length > 0
+              ? parsedRecipe.rows
+              : [{ itemId: items[0]?.id || '', usedQty: 50, usedUnit: getDefaultUsedUnitForItem(items[0]) }]
+          };
+        } else {
+          recipeState = {
+            extraCost: 0,
+            margin: 50,
+            rows: [{ itemId: items[0]?.id || '', usedQty: 50, usedUnit: getDefaultUsedUnitForItem(items[0]) }]
+          };
+        }
+      } catch (e) {
+        recipeState = {
+          extraCost: 0,
+          margin: 50,
+          rows: [{ itemId: items[0]?.id || '', usedQty: 50, usedUnit: getDefaultUsedUnitForItem(items[0]) }]
+        };
+      }
+    }
+
+    /**
+     * التبديل بين صفحة البنود وصفحة السلعة
+     */
+    function switchPage(pageName) {
+      activePage = pageName === 'items' ? 'items' : 'item';
+      const itemView = document.getElementById('itemPageView');
+      const itemsView = document.getElementById('itemsPageView');
+      const itemBtn = document.getElementById('showItemPageBtn');
+      const itemsBtn = document.getElementById('showItemsPageBtn');
+
+      const activeClass = 'px-4 py-2 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-xs transition';
+      const inactiveClass = 'px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+
+      if (activePage === 'items') {
+        itemView.classList.add('hidden');
+        itemsView.classList.remove('hidden');
+        itemsBtn.className = activeClass;
+        itemBtn.className = inactiveClass;
+        renderItemsTable();
+      } else {
+        itemsView.classList.add('hidden');
+        itemView.classList.remove('hidden');
+        itemBtn.className = activeClass;
+        itemsBtn.className = inactiveClass;
+        renderRecipeRows();
+        updateSummary();
+      }
+    }
+
+    /**
+     * رسم صفوف مكونات السلعة في صفحة السلعة
+     */
+    function renderRecipeRows() {
+      const container = document.getElementById('recipeRows');
+      container.innerHTML = '';
+
+      if (!items.length) {
+        container.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">أضف بنوداً في صفحة البنود أولاً.</p>';
+        return;
+      }
+
+      if (!recipeState.rows.length) {
+        container.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-xl">لا توجد بنود مضافة للسلعة حالياً. اضغط "+ إضافة بند للسلعة".</p>';
+        return;
+      }
+
+      recipeState.rows.forEach((row, index) => {
+        const matchedItem = items.find((it) => it.id === row.itemId) || items[0];
+        if (matchedItem && row.itemId !== matchedItem.id) {
+          row.itemId = matchedItem.id;
+          row.usedUnit = getDefaultUsedUnitForItem(matchedItem);
+        }
+
+        const usedUnit = row.usedUnit || getDefaultUsedUnitForItem(matchedItem);
+        const usedQty = Number(row.usedQty) || 0;
+        const unitPrice = getPricePerSmallestUnit(matchedItem);
+        const convertedQty = convertUsedQtyToSmallestUnit(usedQty, usedUnit, matchedItem?.unit);
+        const lineCost = unitPrice * convertedQty;
+        const smallestLabel = matchedItem?.unit === 'ملي' ? 'ملي' : 'جرام';
+
+        const optionsHtml = items.map((it) => {
+          const sel = it.id === row.itemId ? 'selected' : '';
+          return `<option value="${escapeHtml(it.id)}" ${sel}>${escapeHtml(it.name)} (${escapeHtml(it.qty)} ${escapeHtml(it.unit)} - ${formatMoney(it.price)})</option>`;
+        }).join('');
+
+        const rowEl = document.createElement('div');
+        rowEl.className = 'grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-slate-50 p-3.5 rounded-xl border border-slate-200/80';
+        rowEl.innerHTML = `
+          <div class="sm:col-span-5">
+            <select data-idx="${index}" class="recipe-item-select w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              ${optionsHtml}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <input type="number" step="any" min="0" data-idx="${index}" value="${usedQty}"
+              class="recipe-qty-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <select data-idx="${index}" class="recipe-unit-select w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="جرام" ${usedUnit === 'جرام' ? 'selected' : ''}>جرام</option>
+              <option value="كيلو" ${usedUnit === 'كيلو' ? 'selected' : ''}>كيلو</option>
+              <option value="ملي" ${usedUnit === 'ملي' ? 'selected' : ''}>ملي</option>
+              <option value="لتر" ${usedUnit === 'لتر' ? 'selected' : ''}>لتر</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 flex sm:flex-col items-center sm:items-end justify-between">
+            <span class="text-[11px] text-slate-400 tabular-nums">${formatExactUnitPrice(unitPrice)} / ${smallestLabel}</span>
+            <span class="recipe-line-cost text-sm font-extrabold text-slate-900 tabular-nums">${formatMoney(lineCost)}</span>
+          </div>
+          <div class="sm:col-span-1 flex justify-end">
+            <button type="button" data-idx="${index}" title="حذف البند"
+              class="recipe-remove-btn p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+              ✕
+            </button>
+          </div>
+        `;
+
+        container.appendChild(rowEl);
+      });
+
+      container.querySelectorAll('.recipe-item-select').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const chosen = items.find((it) => it.id === e.target.value);
+          recipeState.rows[idx].itemId = e.target.value;
+          recipeState.rows[idx].usedUnit = getDefaultUsedUnitForItem(chosen);
+          saveData();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+
+      container.querySelectorAll('.recipe-qty-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const val = parseFloat(e.target.value);
+          recipeState.rows[idx].usedQty = Number.isFinite(val) && val >= 0 ? val : 0;
+          saveData();
+          updateSummary();
+          const rowBox = e.target.closest('.grid');
+          const r = recipeState.rows[idx];
+          const it = items.find((m) => m.id === r.itemId);
+          const conv = convertUsedQtyToSmallestUnit(r.usedQty, r.usedUnit, it?.unit);
+          const costEl = rowBox?.querySelector('.recipe-line-cost');
+          if (costEl) costEl.textContent = formatMoney(getPricePerSmallestUnit(it) * conv);
+        });
+      });
+
+      container.querySelectorAll('.recipe-unit-select').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          recipeState.rows[idx].usedUnit = e.target.value;
+          saveData();
+          updateSummary();
+          const rowBox = e.target.closest('.grid');
+          const r = recipeState.rows[idx];
+          const it = items.find((m) => m.id === r.itemId);
+          const conv = convertUsedQtyToSmallestUnit(r.usedQty, r.usedUnit, it?.unit);
+          const costEl = rowBox?.querySelector('.recipe-line-cost');
+          if (costEl) costEl.textContent = formatMoney(getPricePerSmallestUnit(it) * conv);
+        });
+      });
+
+      container.querySelectorAll('.recipe-remove-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.idx);
+          recipeState.rows.splice(idx, 1);
+          saveData();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+    }
+
+    /**
+     * تحديث ملخص التكلفة وسعر البيع المقترح فوراً
+     */
+    function updateSummary() {
+      let ingredientsCost = 0;
+      const breakdownLines = [];
+
+      recipeState.rows.forEach((row) => {
+        const it = items.find((m) => m.id === row.itemId);
+        const qty = Number(row.usedQty) || 0;
+        if (it && qty > 0) {
+          const conv = convertUsedQtyToSmallestUnit(qty, row.usedUnit, it.unit);
+          const cost = getPricePerSmallestUnit(it) * conv;
+          ingredientsCost += cost;
+          breakdownLines.push({
+            name: it.name,
+            qty,
+            unit: row.usedUnit || getDefaultUsedUnitForItem(it),
+            cost
+          });
+        }
+      });
+
+      const extraCost = Math.max(0, Number(recipeState.extraCost) || 0);
+      const margin = Math.max(0, Number(recipeState.margin) || 0);
+      const totalCost = ingredientsCost + extraCost;
+      const profitAmount = totalCost * (margin / 100);
+      const suggestedPrice = totalCost + profitAmount;
+
+      document.getElementById('ingredientsCostDisplay').textContent = formatMoney(ingredientsCost);
+      document.getElementById('extraCostDisplay').textContent = formatMoney(extraCost);
+      document.getElementById('totalCostDisplay').textContent = formatMoney(totalCost);
+      document.getElementById('profitAmountDisplay').textContent = formatMoney(profitAmount);
+      document.getElementById('suggestedPriceDisplay').textContent = formatMoney(suggestedPrice);
+
+      const listEl = document.getElementById('recipeBreakdownList');
+      if (!breakdownLines.length) {
+        listEl.innerHTML = '<p class="text-slate-400 text-center py-1">أدخل كميات المكونات لعرض التكلفة التفصيلية.</p>';
+      } else {
+        listEl.innerHTML = breakdownLines.map((b) => `
+          <div class="flex items-center justify-between py-1 border-b border-slate-50 last:border-none">
+            <span>${escapeHtml(b.name)} <span class="text-slate-400 tabular-nums">(${b.qty} ${escapeHtml(b.unit)})</span></span>
+            <span class="font-bold text-slate-800 tabular-nums">${formatMoney(b.cost)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    /**
+     * رسم جدول البنود في صفحة البنود
+     */
+    function renderItemsTable() {
+      const tbody = document.getElementById('itemsTableBody');
+      const search = (document.getElementById('searchItemInput').value || '').trim().toLowerCase();
+      document.getElementById('itemsCount').textContent = items.length;
+
+      const filtered = items.filter((it) => it.name.toLowerCase().includes(search));
+      tbody.innerHTML = '';
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد بنود مطابقة.</td></tr>';
+        return;
+      }
+
+      filtered.forEach((it, idx) => {
+        const smallestUnitLabel = it.unit === 'ملي' ? 'ملي' : 'جرام';
+        const unitPrice = getPricePerSmallestUnit(it);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-xs font-bold text-slate-400 tabular-nums">${idx + 1}</td>
+          <td class="py-2.5 px-3">
+            <input type="text" data-id="${escapeHtml(it.id)}" value="${escapeHtml(it.name)}"
+              class="item-name-edit w-40 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm font-bold text-slate-900" />
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="number" step="0.01" min="0" data-id="${escapeHtml(it.id)}" value="${Number(it.price).toFixed(2)}"
+              class="item-price-edit w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-900 tabular-nums" />
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="number" step="any" min="0.001" data-id="${escapeHtml(it.id)}" value="${it.qty}"
+              class="item-qty-edit w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-900 tabular-nums" />
+          </td>
+          <td class="py-2.5 px-3">
+            <select data-id="${escapeHtml(it.id)}" class="item-unit-edit rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800">
+              <option value="كيلو" ${it.unit === 'كيلو' ? 'selected' : ''}>كيلو</option>
+              <option value="جرام" ${it.unit === 'جرام' ? 'selected' : ''}>جرام</option>
+              <option value="ملي" ${it.unit === 'ملي' ? 'selected' : ''}>ملي</option>
+            </select>
+          </td>
+          <td class="py-2.5 px-3 font-bold text-emerald-700 tabular-nums">
+            ${formatExactUnitPrice(unitPrice)} <span class="text-xs font-normal text-slate-400">/ ${smallestUnitLabel}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button type="button" data-id="${escapeHtml(it.id)}" class="item-delete-btn px-2.5 py-1 rounded-lg text-xs font-bold text-red-600 hover:bg-red-50 transition">
+              حذف
+            </button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('.item-name-edit').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const val = e.target.value.trim();
+          const target = items.find((x) => x.id === e.target.dataset.id);
+          if (!target) return;
+          if (!val) {
+            renderItemsTable();
+            return;
+          }
+          target.name = val;
+          saveData();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.item-unit-edit').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const target = items.find((x) => x.id === e.target.dataset.id);
+          if (!target) return;
+          target.unit = e.target.value;
+          saveData();
+          renderItemsTable();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.item-qty-edit').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const val = parseFloat(e.target.value);
+          const target = items.find((x) => x.id === e.target.dataset.id);
+          if (!target) return;
+          if (!Number.isFinite(val) || val <= 0) {
+            renderItemsTable();
+            return;
+          }
+          target.qty = val;
+          saveData();
+          renderItemsTable();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.item-price-edit').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const val = parseFloat(e.target.value);
+          const target = items.find((x) => x.id === e.target.dataset.id);
+          if (!target) return;
+          if (!Number.isFinite(val) || val < 0) {
+            renderItemsTable();
+            return;
+          }
+          target.price = val;
+          saveData();
+          renderItemsTable();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.item-delete-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.id;
+          items = items.filter((x) => x.id !== id);
+          saveData();
+          renderItemsTable();
+          renderRecipeRows();
+          updateSummary();
+        });
+      });
+    }
+
+    /**
+     * ربط الأحداث
+     */
+    function bindEvents() {
+      document.getElementById('showItemPageBtn').addEventListener('click', () => switchPage('item'));
+      document.getElementById('showItemsPageBtn').addEventListener('click', () => switchPage('items'));
+
+      document.getElementById('addRecipeItemBtn').addEventListener('click', () => {
+        if (!items.length) return;
+        const first = items[0];
+        recipeState.rows.push({
+          itemId: first.id,
+          usedQty: 10,
+          usedUnit: getDefaultUsedUnitForItem(first)
+        });
+        saveData();
+        renderRecipeRows();
+        updateSummary();
+      });
+
+      document.getElementById('extraCostInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        recipeState.extraCost = Number.isFinite(val) && val >= 0 ? val : 0;
+        saveData();
+        updateSummary();
+      });
+
+      document.getElementById('marginInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        recipeState.margin = Number.isFinite(val) && val >= 0 ? val : 0;
+        saveData();
+        updateSummary();
+      });
+
+      document.getElementById('addItemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newItemName').value.trim();
+        const price = parseFloat(document.getElementById('newItemPrice').value);
+        const qty = parseFloat(document.getElementById('newItemQty').value);
+        const unit = document.getElementById('newItemUnit').value;
+
+        if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) {
+          return;
+        }
+
+        items.unshift({
+          id: 'item_' + Date.now(),
+          name,
+          price,
+          qty,
+          unit
+        });
+
+        saveData();
+        renderItemsTable();
+        renderRecipeRows();
+        updateSummary();
+        e.target.reset();
+        document.getElementById('newItemUnit').value = 'كيلو';
+      });
+
+      document.getElementById('searchItemInput').addEventListener('input', renderItemsTable);
+
+      document.getElementById('resetItemsBtn').addEventListener('click', () => {
+        items = structuredClone(INITIAL_ITEMS);
+        saveData();
+        renderItemsTable();
+        renderRecipeRows();
+        updateSummary();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      document.getElementById('extraCostInput').value = recipeState.extraCost;
+      document.getElementById('marginInput').value = recipeState.margin;
+      bindEvents();
+      switchPage('item');
+    });
+  </script>
+</body>
+</html>
